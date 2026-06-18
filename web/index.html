@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fridge Eyes</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="stage" aria-label="Animierte Augen">
+    <svg
+      id="eyes"
+      class="eyes"
+      viewBox="0 0 1200 600"
+      preserveAspectRatio="xMidYMid meet"
+      role="img"
+      aria-hidden="true"
+    ></svg>
+  </main>
+
+  <!-- Debug-Overlay: mit Taste 'd' ein-/ausblendbar -->
+  <aside id="hud" class="hud" hidden>
+    <div><span>Quelle:</span> <span id="hud-source">-</span></div>
+    <div><span>Status:</span> <span id="hud-state">-</span></div>
+    <div><span>Blick:</span> <span id="hud-gaze">-</span></div>
+  </aside>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
