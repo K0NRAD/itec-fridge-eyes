@@ -3,7 +3,6 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
     branches: [main]
 
@@ -44,34 +43,75 @@ jobs:
           path: bin/fridge-eyes
           if-no-files-found: error
 
+  preview-version:
+    name: Preview next version
+    needs: build
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Determine next version
+        id: get_next_version
+        uses: thenativeweb/get-next-version@main
+        with:
+          prefix: "v"
+
+      - name: Show next version
+        run: |
+          echo "Nächste Version: ${{ steps.get_next_version.outputs.version }}"
+          echo "Neue Version vorhanden: ${{ steps.get_next_version.outputs.hasNextVersion }}"
+
   release:
     name: Release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Determine next version
+        id: get_next_version
+        uses: thenativeweb/get-next-version@main
+        with:
+          prefix: "v"
+
       - name: Download binary
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
         uses: actions/download-artifact@v4
         with:
           name: fridge-eyes-linux-amd64
           path: bin
 
       - name: Package executable
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
+        env:
+          VERSION: ${{ steps.get_next_version.outputs.version }}
         run: |
           mkdir -p dist
-          archive="fridge-eyes-${GITHUB_REF_NAME}-linux-amd64.tar.gz"
+          archive="fridge-eyes-${VERSION}-linux-amd64.tar.gz"
           chmod +x bin/fridge-eyes
           tar -czf "dist/${archive}" -C bin fridge-eyes
           (cd dist && sha256sum "${archive}" > "${archive}.sha256")
 
-      - name: Create GitHub release
+      - name: Create tag and GitHub release
+        if: steps.get_next_version.outputs.hasNextVersion == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.get_next_version.outputs.version }}
         run: >-
-          gh release create "${GITHUB_REF_NAME}"
+          gh release create "${VERSION}"
           dist/*
           --repo "${GITHUB_REPOSITORY}"
-          --title "${GITHUB_REF_NAME}"
+          --target "${GITHUB_SHA}"
+          --title "${VERSION}"
           --generate-notes

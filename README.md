@@ -134,13 +134,13 @@ Implementierung in der Factory registriert wird – ohne Änderung der App.
 Der GitHub-Workflow (`.github/workflows/build.yml`) läuft auf `ubuntu-latest`:
 
 - **Bei Push/Pull-Request auf `main`:** `go vet`, `go test -race` und Build.
-- **Bei einem Tag `v*`:** zusätzlich wird aus dem gebauten Executable ein
+- **Bei Push auf `main`:** zusätzlich ermittelt
+  [`thenativeweb/get-next-version`](https://github.com/thenativeweb/get-next-version)
+  anhand der Conventional Commits die nächste Version. Gibt es eine neue
+  Version, wird automatisch das passende Tag (`v*`) gesetzt und ein
   GitHub-Release mit gepacktem Binary (`.tar.gz`) und SHA-256-Prüfsumme
   erstellt.
 
-Release auslösen:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+Die Versionierung erfolgt also vollautomatisch über die Commit-Historie
+(`feat:` → Minor, `fix:` → Patch, `feat!:`/`BREAKING CHANGE` → Major). Ein
+manuelles Taggen ist nicht erforderlich.
