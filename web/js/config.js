@@ -51,6 +51,16 @@ export const config = Object.freeze({
     durationMs: 140,
   }),
 
+  /** Autonomer Animationszyklus bei Inaktivität (kein Tracking). */
+  autonomous: Object.freeze({
+    /** Dauer der Links-Rechts-Sweep-Phase in Millisekunden. */
+    gazeDurationMs: 30_000,
+    /** Dauer der Schlaf-Phase in Millisekunden. */
+    sleepDurationMs: 15_000,
+    /** Dauer eines vollständigen Links-Rechts-Zyklus (sinusförmig). */
+    sweepPeriodMs: 8_000,
+  }),
+
   /** Farben. */
   colors: Object.freeze({
     background: "#070b12",

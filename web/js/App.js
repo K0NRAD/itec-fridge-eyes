@@ -1,6 +1,7 @@
 import { EyeRenderer } from "./EyeRenderer.js";
 import { GazeController } from "./GazeController.js";
 import { SleepController } from "./SleepController.js";
+import { AutoAnimationController } from "./AutoAnimationController.js";
 
 /**
  * Komposition der Anwendung (Composition Root).
@@ -31,6 +32,10 @@ export class App {
       onSleep: () => this._handleSleep(),
       onWake: () => this._handleWake(),
     });
+    this._autonomous = new AutoAnimationController(config.autonomous, {
+      onSweep: () => this._handleAutonomousSweep(),
+      onSleep: () => this._handleAutonomousSleep(),
+    });
   }
 
   /** Startet Tracking und Render-Schleife. */
@@ -49,6 +54,7 @@ export class App {
     this._running = false;
     this._trackingSource.stop();
     this._sleepController.dispose();
+    this._autonomous.deactivate();
   }
 
   _handleReading(reading) {
@@ -61,12 +67,24 @@ export class App {
 
   _handleSleep() {
     this._gazeController.centre();
-    this._renderer.setSleeping(true);
+    this._autonomous.activate();
     this._publishState();
   }
 
   _handleWake() {
+    this._autonomous.deactivate();
     this._renderer.setSleeping(false);
+    this._publishState();
+  }
+
+  _handleAutonomousSweep() {
+    this._renderer.setSleeping(false);
+    this._publishState();
+  }
+
+  _handleAutonomousSleep() {
+    this._gazeController.centre();
+    this._renderer.setSleeping(true);
     this._publishState();
   }
 
@@ -76,6 +94,13 @@ export class App {
     }
     const deltaMs = timestamp - this._lastFrameTime;
     this._lastFrameTime = timestamp;
+
+    if (this._autonomous.isActive) {
+      const reading = this._autonomous.update(deltaMs);
+      if (reading) {
+        this._gazeController.setTarget(reading);
+      }
+    }
 
     this._gazeController.update();
     this._renderer.update(deltaMs);
